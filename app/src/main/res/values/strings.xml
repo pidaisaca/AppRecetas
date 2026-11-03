@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Recetas</string>
+    <string name="nav_home">Inicio</string>
+    <string name="nav_search">Buscar</string>
+    <string name="nav_favorites">Favoritos</string>
+    <string name="nav_profile">Perfil</string>
+    <string name="nav_login">Iniciar Sesión</string>
+    <string name="nav_recipe">Detalle Receta</string>
+    <string name="nav_catalog">Catálogo</string>
+    <string name="nav_add_recipe">Añadir Receta</string>
+</resources>
