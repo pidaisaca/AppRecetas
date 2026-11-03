@@ -30,11 +30,23 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
     private val _favoriteRecipes = MutableStateFlow<List<Recipe>>(emptyList())
     val favoriteRecipes: StateFlow<List<Recipe>> = _favoriteRecipes.asStateFlow()
 
+    private val _favoriteIds = MutableStateFlow<Set<Int>>(emptySet())
+    val favoriteIds: StateFlow<Set<Int>> = _favoriteIds.asStateFlow()
+
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
     private val _selectedCategoryId = MutableStateFlow<Int?>(null)
     val selectedCategoryId: StateFlow<Int?> = _selectedCategoryId.asStateFlow()
+
+    private val _currentRecipeDetail = MutableStateFlow<Recipe?>(null)
+    val currentRecipeDetail: StateFlow<Recipe?> = _currentRecipeDetail.asStateFlow()
+
+    private val _currentRecipeSteps = MutableStateFlow<List<Steps>>(emptyList())
+    val currentRecipeSteps: StateFlow<List<Steps>> = _currentRecipeSteps.asStateFlow()
+
+    private val _currentRecipeIngredients = MutableStateFlow<List<Pair<Ingredient, String>>>(emptyList())
+    val currentRecipeIngredients: StateFlow<List<Pair<Ingredient, String>>> = _currentRecipeIngredients.asStateFlow()
 
     init {
         loadCategories()
@@ -68,9 +80,12 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val user = _currentUser.value
             if (user != null) {
-                _favoriteRecipes.value = repository.getFavoriteRecipes(user.id)
+                val favs = repository.getFavoriteRecipes(user.id)
+                _favoriteRecipes.value = favs
+                _favoriteIds.value = favs.map { it.id }.toSet()
             } else {
                 _favoriteRecipes.value = emptyList()
+                _favoriteIds.value = emptySet()
             }
         }
     }
@@ -107,6 +122,7 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             _currentUser.value = null
             _favoriteRecipes.value = emptyList()
+            _favoriteIds.value = emptySet()
             loadRecipes()
         }
     }
@@ -120,8 +136,7 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun isFavorite(recipeId: Int): Boolean {
-        val user = _currentUser.value ?: return false
-        return repository.isFavorite(user.id, recipeId)
+        return _favoriteIds.value.contains(recipeId)
     }
 
     fun onSearchQueryChange(query: String) {
@@ -134,15 +149,11 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
         loadRecipes()
     }
 
-    fun getRecipeDetail(recipeId: Int): Recipe? {
-        return repository.getRecipeById(recipeId)
-    }
-
-    fun getRecipeSteps(recipeId: Int): List<Steps> {
-        return repository.getRecipeSteps(recipeId)
-    }
-
-    fun getRecipeIngredients(recipeId: Int): List<Pair<Ingredient, String>> {
-        return repository.getRecipeIngredients(recipeId)
+    fun loadRecipeDetail(recipeId: Int) {
+        viewModelScope.launch {
+            _currentRecipeDetail.value = repository.getRecipeById(recipeId)
+            _currentRecipeSteps.value = repository.getRecipeSteps(recipeId)
+            _currentRecipeIngredients.value = repository.getRecipeIngredients(recipeId)
+        }
     }
 }

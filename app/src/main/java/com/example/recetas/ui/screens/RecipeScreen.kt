@@ -26,6 +26,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -37,18 +38,26 @@ import com.example.recetas.ui.viewmodel.RecipeViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecipeScreen(navController: NavController, recipeId: Int?, viewModel: RecipeViewModel) {
-    val recipe = if (recipeId != null && recipeId != -1) viewModel.getRecipeDetail(recipeId) else null
+    LaunchedEffect(recipeId) {
+        if (recipeId != null && recipeId != -1) {
+            viewModel.loadRecipeDetail(recipeId)
+        }
+    }
+
+    val currentRecipe by viewModel.currentRecipeDetail.collectAsState()
+    val steps by viewModel.currentRecipeSteps.collectAsState()
+    val ingredients by viewModel.currentRecipeIngredients.collectAsState()
     val user by viewModel.currentUser.collectAsState()
+
+    val recipe = currentRecipe
 
     if (recipe == null) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("Receta no encontrada")
+            Text("Cargando receta...")
         }
         return
     }
 
-    val steps = viewModel.getRecipeSteps(recipe.id)
-    val ingredients = viewModel.getRecipeIngredients(recipe.id)
     val isFav = viewModel.isFavorite(recipe.id)
 
     Scaffold(
