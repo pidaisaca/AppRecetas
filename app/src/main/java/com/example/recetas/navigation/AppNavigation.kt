@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -18,6 +19,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.recetas.RecetasApplication
 import com.example.recetas.ui.screens.FavoritesListScreen
 import com.example.recetas.ui.screens.HomeScreen
 import com.example.recetas.ui.screens.LoginScreen
@@ -25,11 +27,16 @@ import com.example.recetas.ui.screens.RecipeScreen
 import com.example.recetas.ui.screens.SearchScreen
 import com.example.recetas.ui.screens.UserProfileScreen
 import com.example.recetas.ui.viewmodel.RecipeViewModel
+import com.example.recetas.ui.viewmodel.RecipeViewModelFactory
 
 @Composable
-fun AppNavigation(
-    viewModel: RecipeViewModel = viewModel()
-) {
+fun AppNavigation() {
+    val context = LocalContext.current
+    val application = context.applicationContext as RecetasApplication
+    val viewModel: RecipeViewModel = viewModel(
+        factory = RecipeViewModelFactory(application.container.recipeRepository)
+    )
+
     val navController = rememberNavController()
     val bottomNavItems = listOf(
         Screen.Home,

@@ -5,11 +5,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.example.recetas.data.local.dao.CategoryDao
-import com.example.recetas.data.local.dao.FavoriteDao
-import com.example.recetas.data.local.dao.IngredientDao
 import com.example.recetas.data.local.dao.RecipeDao
-import com.example.recetas.data.local.dao.StepDao
 import com.example.recetas.data.local.dao.UserDao
 import com.example.recetas.data.local.entities.CategoryEntity
 import com.example.recetas.data.local.entities.FavoriteEntity
@@ -45,10 +41,6 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun userDao(): UserDao
     abstract fun recipeDao(): RecipeDao
-    abstract fun categoryDao(): CategoryDao
-    abstract fun ingredientDao(): IngredientDao
-    abstract fun stepDao(): StepDao
-    abstract fun favoriteDao(): FavoriteDao
 
     companion object {
         @Volatile
@@ -82,10 +74,7 @@ abstract class AppDatabase : RoomDatabase() {
 
         private suspend fun seedDatabase(database: AppDatabase) {
             val userDao = database.userDao()
-            val categoryDao = database.categoryDao()
-            val ingredientDao = database.ingredientDao()
             val recipeDao = database.recipeDao()
-            val stepDao = database.stepDao()
 
             // Roles
             userDao.insertRole(RolEntity(1, "admin"))
@@ -98,18 +87,18 @@ abstract class AppDatabase : RoomDatabase() {
             userDao.insertUser(UserEntity(3, "María Premium", "maria@recetas.com", "1234", 3))
 
             // Categorías
-            categoryDao.insertCategory(CategoryEntity(1, "Española"))
-            categoryDao.insertCategory(CategoryEntity(2, "Italiana"))
-            categoryDao.insertCategory(CategoryEntity(3, "Postres"))
-            categoryDao.insertCategory(CategoryEntity(4, "Saludable"))
+            recipeDao.insertCategory(CategoryEntity(1, "Española"))
+            recipeDao.insertCategory(CategoryEntity(2, "Italiana"))
+            recipeDao.insertCategory(CategoryEntity(3, "Postres"))
+            recipeDao.insertCategory(CategoryEntity(4, "Saludable"))
 
             // Ingredientes
-            ingredientDao.insertIngredient(IngredientEntity(1, "Papas"))
-            ingredientDao.insertIngredient(IngredientEntity(2, "Huevos"))
-            ingredientDao.insertIngredient(IngredientEntity(3, "Cebolla"))
-            ingredientDao.insertIngredient(IngredientEntity(4, "Pasta Spaghetti"))
-            ingredientDao.insertIngredient(IngredientEntity(5, "Queso Parmesano"))
-            ingredientDao.insertIngredient(IngredientEntity(6, "Queso Crema"))
+            recipeDao.insertIngredient(IngredientEntity(1, "Papas"))
+            recipeDao.insertIngredient(IngredientEntity(2, "Huevos"))
+            recipeDao.insertIngredient(IngredientEntity(3, "Cebolla"))
+            recipeDao.insertIngredient(IngredientEntity(4, "Pasta Spaghetti"))
+            recipeDao.insertIngredient(IngredientEntity(5, "Queso Parmesano"))
+            recipeDao.insertIngredient(IngredientEntity(6, "Queso Crema"))
 
             // Recetas
             recipeDao.insertRecipe(RecipeEntity(1, "Tortilla de Papas Tradicional", 30, "Facil", esParaInvitado = true))
@@ -122,9 +111,9 @@ abstract class AppDatabase : RoomDatabase() {
             recipeDao.insertRecipeCategoryCrossRef(RecipeCategoryCrossRef(3, 3))
 
             // Pasos para Tortilla
-            stepDao.insertStep(StepEntity(1, 1, 1, "Pelar y cortar", "Pelar las papas y picar la cebolla en láminas finas."))
-            stepDao.insertStep(StepEntity(2, 1, 2, "Freír", "Freír a fuego lento las papas con la cebolla hasta que estén blandas."))
-            stepDao.insertStep(StepEntity(3, 1, 3, "Mezclar y cuajar", "Batir los huevos, mezclar con las papas y cuajar en la sartén por ambos lados."))
+            recipeDao.insertStep(StepEntity(1, 1, 1, "Pelar y cortar", "Pelar las papas y picar la cebolla en láminas finas."))
+            recipeDao.insertStep(StepEntity(2, 1, 2, "Freír", "Freír a fuego lento las papas con la cebolla hasta que estén blandas."))
+            recipeDao.insertStep(StepEntity(3, 1, 3, "Mezclar y cuajar", "Batir los huevos, mezclar con las papas y cuajar en la sartén por ambos lados."))
 
             // Pivote Receta-Ingrediente
             recipeDao.insertRecipeIngredientCrossRef(RecipeIngredientCrossRef(1, 1, "1 kg"))

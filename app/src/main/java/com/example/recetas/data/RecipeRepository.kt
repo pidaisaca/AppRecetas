@@ -1,6 +1,5 @@
 package com.example.recetas.data
 
-import android.content.Context
 import com.example.recetas.data.local.AppDatabase
 import com.example.recetas.data.local.entities.FavoriteEntity
 import com.example.recetas.data.local.entities.RecipeEntity
@@ -14,15 +13,10 @@ import com.example.recetas.model.Rol
 import com.example.recetas.model.Steps
 import com.example.recetas.model.User
 
-class RecipeRepository(context: Context) {
+class RecipeRepository(db: AppDatabase) {
 
-    private val db = AppDatabase.getDatabase(context)
     private val recipeDao = db.recipeDao()
     private val userDao = db.userDao()
-    private val categoryDao = db.categoryDao()
-    private val ingredientDao = db.ingredientDao()
-    private val stepDao = db.stepDao()
-    private val favoriteDao = db.favoriteDao()
 
     // ==========================================
     // RECETAS
@@ -53,7 +47,7 @@ class RecipeRepository(context: Context) {
     // ==========================================
 
     suspend fun getRecipeSteps(recipeId: Int): List<Steps> {
-        return stepDao.getStepsForRecipe(recipeId).map {
+        return recipeDao.getStepsForRecipe(recipeId).map {
             Steps(
                 id = it.id,
                 recipeId = it.idReceta,
@@ -66,13 +60,13 @@ class RecipeRepository(context: Context) {
     }
 
     suspend fun getCategories(): List<Category> {
-        return categoryDao.getAllCategories().map {
+        return recipeDao.getAllCategories().map {
             Category(id = it.id, name = it.nombre)
         }
     }
 
     suspend fun getRecipeIngredients(recipeId: Int): List<Pair<Ingredient, String>> {
-        return ingredientDao.getIngredientsForRecipe(recipeId).map {
+        return recipeDao.getIngredientsForRecipe(recipeId).map {
             Pair(
                 Ingredient(id = it.ingredient.id, nombre = it.ingredient.nombre, img = it.ingredient.img),
                 it.cantidad
@@ -149,10 +143,10 @@ class RecipeRepository(context: Context) {
         val isFav = isFavorite(userId, recipeId)
 
         return if (isFav) {
-            favoriteDao.deleteFavorite(userId, recipeId)
+            recipeDao.deleteFavorite(userId, recipeId)
             false
         } else {
-            favoriteDao.insertFavorite(
+            recipeDao.insertFavorite(
                 FavoriteEntity(
                     idUser = userId,
                     idReceta = recipeId,
@@ -164,11 +158,11 @@ class RecipeRepository(context: Context) {
     }
 
     suspend fun isFavorite(userId: Int, recipeId: Int): Boolean {
-        return favoriteDao.getFavorite(userId, recipeId) != null
+        return recipeDao.getFavorite(userId, recipeId) != null
     }
 
     suspend fun getFavoriteRecipes(userId: Int): List<Recipe> {
-        return favoriteDao.getFavoriteRecipes(userId).map { it.toDomainModel() }
+        return recipeDao.getFavoriteRecipes(userId).map { it.toDomainModel() }
     }
 
     // ==========================================
