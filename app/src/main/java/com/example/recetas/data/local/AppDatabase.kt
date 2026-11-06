@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
         RecipeIngredientCrossRef::class,
         UserLogEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -61,6 +61,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "recetas_room.db"
                 )
+                    .fallbackToDestructiveMigration(dropAllTables = true)
                     .addCallback(DatabaseCallback())
                     .build()
                 INSTANCE = instance
@@ -103,7 +104,7 @@ abstract class AppDatabase : RoomDatabase() {
             categoryDao.insertCategory(CategoryEntity(4, "Saludable"))
 
             // Ingredientes
-            ingredientDao.insertIngredient(IngredientEntity(1, "Patatas"))
+            ingredientDao.insertIngredient(IngredientEntity(1, "Papas"))
             ingredientDao.insertIngredient(IngredientEntity(2, "Huevos"))
             ingredientDao.insertIngredient(IngredientEntity(3, "Cebolla"))
             ingredientDao.insertIngredient(IngredientEntity(4, "Pasta Spaghetti"))
@@ -111,7 +112,7 @@ abstract class AppDatabase : RoomDatabase() {
             ingredientDao.insertIngredient(IngredientEntity(6, "Queso Crema"))
 
             // Recetas
-            recipeDao.insertRecipe(RecipeEntity(1, "Tortilla de Patatas Tradicional", 30, "Facil", esParaInvitado = true))
+            recipeDao.insertRecipe(RecipeEntity(1, "Tortilla de Papas Tradicional", 30, "Facil", esParaInvitado = true))
             recipeDao.insertRecipe(RecipeEntity(2, "Spaghetti Carbonara Italiana", 20, "Media", esParaInvitado = true))
             recipeDao.insertRecipe(RecipeEntity(3, "Tarta de Queso La Viña", 45, "Media", esParaInvitado = false))
 
@@ -121,9 +122,9 @@ abstract class AppDatabase : RoomDatabase() {
             recipeDao.insertRecipeCategoryCrossRef(RecipeCategoryCrossRef(3, 3))
 
             // Pasos para Tortilla
-            stepDao.insertStep(StepEntity(1, 1, 1, "Pelar y cortar", "Pelar las patatas y picar la cebolla en láminas finas."))
-            stepDao.insertStep(StepEntity(2, 1, 2, "Freír", "Freír a fuego lento las patatas con la cebolla hasta que estén blandas."))
-            stepDao.insertStep(StepEntity(3, 1, 3, "Mezclar y cuajar", "Batir los huevos, mezclar con las patatas y cuajar en la sartén por ambos lados."))
+            stepDao.insertStep(StepEntity(1, 1, 1, "Pelar y cortar", "Pelar las papas y picar la cebolla en láminas finas."))
+            stepDao.insertStep(StepEntity(2, 1, 2, "Freír", "Freír a fuego lento las papas con la cebolla hasta que estén blandas."))
+            stepDao.insertStep(StepEntity(3, 1, 3, "Mezclar y cuajar", "Batir los huevos, mezclar con las papas y cuajar en la sartén por ambos lados."))
 
             // Pivote Receta-Ingrediente
             recipeDao.insertRecipeIngredientCrossRef(RecipeIngredientCrossRef(1, 1, "1 kg"))
