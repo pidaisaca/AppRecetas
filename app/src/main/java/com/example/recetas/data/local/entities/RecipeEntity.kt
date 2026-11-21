@@ -13,10 +13,17 @@ data class RecipeEntity(
     val dificultad: String,
     @ColumnInfo(name = "imagen_url")
     val imagenUrl: String? = null,
+    @ColumnInfo(name = "imagen_res_id")
+    val imagenResId: Int? = null,
     @ColumnInfo(name = "video_url")
     val videoUrl: String? = null,
     @ColumnInfo(name = "es_para_invitado")
     val esParaInvitado: Boolean = true,
     @ColumnInfo(name = "id_usuario_creador")
-    val idUsuarioCreador: Int? = null
+    val idUsuarioCreador: Int? = null,
+    val raciones: Int = 2,
+    @ColumnInfo(name = "es_de_temporada")
+    val esDeTemporada: Boolean = false,
+    @ColumnInfo(name = "es_eleccion_semana")
+    val esEleccionSemana: Boolean = false
 )

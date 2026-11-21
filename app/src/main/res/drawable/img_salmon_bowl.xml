@@ -1,0 +1,33 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="400dp"
+    android:height="250dp"
+    android:viewportWidth="400"
+    android:viewportHeight="250">
+    <path
+        android:fillColor="#3A5F43"
+        android:pathData="M0,0h400v250h-400z" />
+    <path
+        android:fillColor="#4D7756"
+        android:pathData="M-50,200 Q100,50 250,250 Z" />
+    <path
+        android:fillColor="#2D4935"
+        android:pathData="M150,0 Q300,180 450,20 Z" />
+    <!-- Bowl Circle -->
+    <path
+        android:fillColor="#EFE8D8"
+        android:pathData="M200,125 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0" />
+    <!-- Salmon Piece -->
+    <path
+        android:fillColor="#E07A5F"
+        android:pathData="M160,105 Q190,80 230,110 Q210,140 170,130 Z" />
+    <path
+        android:fillColor="#F29E85"
+        android:pathData="M175,100 Q195,85 220,105 L210,115 Q190,98 175,108 Z" />
+    <!-- Avocado / Greens -->
+    <path
+        android:fillColor="#81B29A"
+        android:pathData="M140,120 Q160,110 170,135 Q150,150 135,135 Z" />
+    <path
+        android:fillColor="#F4F1DE"
+        android:pathData="M200,135 Q220,125 240,140 Q225,155 195,150 Z" />
+</vector>

@@ -5,6 +5,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.recetas.R
 import com.example.recetas.data.local.dao.CategoryDao
 import com.example.recetas.data.local.dao.FavoriteDao
 import com.example.recetas.data.local.dao.IngredientDao
@@ -21,6 +22,7 @@ import com.example.recetas.data.local.entities.RolEntity
 import com.example.recetas.data.local.entities.StepEntity
 import com.example.recetas.data.local.entities.UserEntity
 import com.example.recetas.data.local.entities.UserLogEntity
+import com.example.recetas.util.SecurityUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -38,7 +40,7 @@ import kotlinx.coroutines.launch
         RecipeIngredientCrossRef::class,
         UserLogEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -78,6 +80,21 @@ abstract class AppDatabase : RoomDatabase() {
                     }
                 }
             }
+
+            override fun onOpen(db: SupportSQLiteDatabase) {
+                super.onOpen(db)
+                INSTANCE?.let { database ->
+                    CoroutineScope(Dispatchers.IO).launch {
+                        try {
+                            if (database.userDao().getUserByEmail("lucia@recetas.com") == null) {
+                                seedDatabase(database)
+                            }
+                        } catch (e: Exception) {
+                            // Ignorar si las tablas aún no están creadas
+                        }
+                    }
+                }
+            }
         }
 
         private suspend fun seedDatabase(database: AppDatabase) {
@@ -92,44 +109,107 @@ abstract class AppDatabase : RoomDatabase() {
             userDao.insertRole(RolEntity(2, "usuario_normal"))
             userDao.insertRole(RolEntity(3, "usuario_premium"))
 
-            // Usuarios por defecto
-            userDao.insertUser(UserEntity(1, "Admin App", "admin@recetas.com", "1234", 1))
-            userDao.insertUser(UserEntity(2, "Juan Normal", "juan@recetas.com", "1234", 2))
-            userDao.insertUser(UserEntity(3, "María Premium", "maria@recetas.com", "1234", 3))
+            // Usuarios por defecto con contraseñas encriptadas
+            val defaultPassHash = SecurityUtils.hashPassword("1234")
+            userDao.insertUser(UserEntity(1, "Lucía Martín", "lucia@recetas.com", defaultPassHash, 3))
+            userDao.insertUser(UserEntity(2, "Juan Normal", "juan@recetas.com", defaultPassHash, 2))
+            userDao.insertUser(UserEntity(3, "María Premium", "maria@recetas.com", defaultPassHash, 3))
 
-            // Categorías
-            categoryDao.insertCategory(CategoryEntity(1, "Española"))
-            categoryDao.insertCategory(CategoryEntity(2, "Italiana"))
-            categoryDao.insertCategory(CategoryEntity(3, "Postres"))
-            categoryDao.insertCategory(CategoryEntity(4, "Saludable"))
+            // Categorías con imágenes para Figma "Explora por antojo"
+            categoryDao.insertCategory(CategoryEntity(1, "Rápidas", R.drawable.cat_rapidas))
+            categoryDao.insertCategory(CategoryEntity(2, "Vegetal", R.drawable.cat_vegetal))
+            categoryDao.insertCategory(CategoryEntity(3, "Pastas", R.drawable.cat_pastas))
+            categoryDao.insertCategory(CategoryEntity(4, "Dulces", R.drawable.cat_dulces))
 
             // Ingredientes
-            ingredientDao.insertIngredient(IngredientEntity(1, "Papas"))
-            ingredientDao.insertIngredient(IngredientEntity(2, "Huevos"))
-            ingredientDao.insertIngredient(IngredientEntity(3, "Cebolla"))
-            ingredientDao.insertIngredient(IngredientEntity(4, "Pasta Spaghetti"))
-            ingredientDao.insertIngredient(IngredientEntity(5, "Queso Parmesano"))
-            ingredientDao.insertIngredient(IngredientEntity(6, "Queso Crema"))
+            ingredientDao.insertIngredient(IngredientEntity(1, "Salmón fresco"))
+            ingredientDao.insertIngredient(IngredientEntity(2, "Aguacate y Pepino"))
+            ingredientDao.insertIngredient(IngredientEntity(3, "Calabaza asada"))
+            ingredientDao.insertIngredient(IngredientEntity(4, "Pasta Rigatoni"))
+            ingredientDao.insertIngredient(IngredientEntity(5, "Papas"))
+            ingredientDao.insertIngredient(IngredientEntity(6, "Huevos"))
 
-            // Recetas
-            recipeDao.insertRecipe(RecipeEntity(1, "Tortilla de Papas Tradicional", 30, "Facil", esParaInvitado = true))
-            recipeDao.insertRecipe(RecipeEntity(2, "Spaghetti Carbonara Italiana", 20, "Media", esParaInvitado = true))
-            recipeDao.insertRecipe(RecipeEntity(3, "Tarta de Queso La Viña", 45, "Media", esParaInvitado = false))
+            // Recetas de Figma
+            recipeDao.insertRecipe(
+                RecipeEntity(
+                    id = 1,
+                    nombre = "Bowl de salmón cítrico",
+                    tiempo = 25,
+                    dificultad = "Facil",
+                    imagenResId = R.drawable.img_salmon_bowl,
+                    esParaInvitado = true,
+                    raciones = 2,
+                    esDeTemporada = false,
+                    esEleccionSemana = true
+                )
+            )
+            recipeDao.insertRecipe(
+                RecipeEntity(
+                    id = 2,
+                    nombre = "Pasta cremosa de calabaza",
+                    tiempo = 35,
+                    dificultad = "Facil",
+                    imagenResId = R.drawable.img_pasta_calabaza,
+                    esParaInvitado = true,
+                    raciones = 4,
+                    esDeTemporada = true,
+                    esEleccionSemana = false
+                )
+            )
+            recipeDao.insertRecipe(
+                RecipeEntity(
+                    id = 3,
+                    nombre = "Tortilla de papas tradicional",
+                    tiempo = 30,
+                    dificultad = "Facil",
+                    imagenResId = R.drawable.img_tortilla,
+                    esParaInvitado = true,
+                    raciones = 4,
+                    esDeTemporada = false,
+                    esEleccionSemana = false
+                )
+            )
+            recipeDao.insertRecipe(
+                RecipeEntity(
+                    id = 4,
+                    nombre = "Spaghetti Carbonara Italiana",
+                    tiempo = 20,
+                    dificultad = "Media",
+                    imagenResId = R.drawable.img_carbonara,
+                    esParaInvitado = true,
+                    raciones = 2,
+                    esDeTemporada = false,
+                    esEleccionSemana = false
+                )
+            )
+            recipeDao.insertRecipe(
+                RecipeEntity(
+                    id = 5,
+                    nombre = "Tarta de queso La Viña",
+                    tiempo = 45,
+                    dificultad = "Media",
+                    imagenResId = R.drawable.img_tarta_queso,
+                    esParaInvitado = false,
+                    raciones = 8,
+                    esDeTemporada = false,
+                    esEleccionSemana = false
+                )
+            )
 
             // Pivote Receta-Categoría
             recipeDao.insertRecipeCategoryCrossRef(RecipeCategoryCrossRef(1, 1))
-            recipeDao.insertRecipeCategoryCrossRef(RecipeCategoryCrossRef(2, 2))
-            recipeDao.insertRecipeCategoryCrossRef(RecipeCategoryCrossRef(3, 3))
+            recipeDao.insertRecipeCategoryCrossRef(RecipeCategoryCrossRef(2, 3))
+            recipeDao.insertRecipeCategoryCrossRef(RecipeCategoryCrossRef(3, 1))
+            recipeDao.insertRecipeCategoryCrossRef(RecipeCategoryCrossRef(4, 3))
+            recipeDao.insertRecipeCategoryCrossRef(RecipeCategoryCrossRef(5, 4))
 
-            // Pasos para Tortilla
-            stepDao.insertStep(StepEntity(1, 1, 1, "Pelar y cortar", "Pelar las papas y picar la cebolla en láminas finas."))
-            stepDao.insertStep(StepEntity(2, 1, 2, "Freír", "Freír a fuego lento las papas con la cebolla hasta que estén blandas."))
-            stepDao.insertStep(StepEntity(3, 1, 3, "Mezclar y cuajar", "Batir los huevos, mezclar con las papas y cuajar en la sartén por ambos lados."))
+            // Pasos para Salmón
+            stepDao.insertStep(StepEntity(1, 1, 1, "Marinar", "Marinar el salmón en jugo de limón y naranja por 15 min."))
+            stepDao.insertStep(StepEntity(2, 1, 2, "Montar bowl", "Servir sobre base de quinoa, agregar aguacate y rodajas de pepino."))
 
-            // Pivote Receta-Ingrediente
-            recipeDao.insertRecipeIngredientCrossRef(RecipeIngredientCrossRef(1, 1, "1 kg"))
-            recipeDao.insertRecipeIngredientCrossRef(RecipeIngredientCrossRef(1, 2, "6 unidades"))
-            recipeDao.insertRecipeIngredientCrossRef(RecipeIngredientCrossRef(1, 3, "1 grande"))
+            // Pasos para Pasta Calabaza
+            stepDao.insertStep(StepEntity(3, 2, 1, "Asar calabaza", "Hornear la calabaza con salvia y aceite de oliva a 200°C."))
+            stepDao.insertStep(StepEntity(4, 2, 2, "Triturar y mezclar", "Triturar con crema vegetal y mezclar con la pasta al dente."))
         }
     }
 }

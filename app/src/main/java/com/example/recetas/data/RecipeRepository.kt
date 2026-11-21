@@ -13,6 +13,7 @@ import com.example.recetas.model.Recipe
 import com.example.recetas.model.Rol
 import com.example.recetas.model.Steps
 import com.example.recetas.model.User
+import com.example.recetas.util.SecurityUtils
 
 class RecipeRepository(context: Context) {
 
@@ -67,7 +68,7 @@ class RecipeRepository(context: Context) {
 
     suspend fun getCategories(): List<Category> {
         return categoryDao.getAllCategories().map {
-            Category(id = it.id, name = it.nombre)
+            Category(id = it.id, name = it.nombre, imageResId = it.imagenResId)
         }
     }
 
@@ -96,8 +97,9 @@ class RecipeRepository(context: Context) {
             return Result.failure(Exception("Usuario bloqueado por intentos fallidos. Intenta de nuevo en $remainingMinutes minuto(s)."))
         }
 
-        // Verificación de contraseña
-        if (userEntity.password != password) {
+        // Verificación de contraseña hasheada
+        val inputPasswordHash = SecurityUtils.hashPassword(password)
+        if (userEntity.password != inputPasswordHash) {
             val newAttempts = userEntity.loginAttempts + 1
             var unblockTime = 0L
 
@@ -124,10 +126,11 @@ class RecipeRepository(context: Context) {
     }
 
     suspend fun registerUser(name: String, email: String, password: String, roleId: Int = 2): Result<User> {
+        val hashedPassword = SecurityUtils.hashPassword(password)
         val newUser = UserEntity(
             nombre = name,
             email = email,
-            password = password,
+            password = hashedPassword,
             rolId = roleId,
             loginAttempts = 0,
             unblockTime = 0L
@@ -135,7 +138,7 @@ class RecipeRepository(context: Context) {
 
         return try {
             val id = userDao.insertUser(newUser)
-            Result.success(User(id.toInt(), name, email, password, roleId, 0, 0L))
+            Result.success(User(id.toInt(), name, email, roleId, 0, 0L))
         } catch (e: Exception) {
             Result.failure(Exception("El correo ya está registrado"))
         }
@@ -208,9 +211,13 @@ class RecipeRepository(context: Context) {
             timeMinutes = tiempo,
             difficulty = difficulty,
             imageUrl = imagenUrl,
+            imageResId = imagenResId,
             videoUrl = videoUrl,
             isGuestAllowed = esParaInvitado,
-            createdByUserId = idUsuarioCreador
+            createdByUserId = idUsuarioCreador,
+            servings = raciones,
+            isSeason = esDeTemporada,
+            isChoiceOfWeek = esEleccionSemana
         )
     }
 
@@ -219,7 +226,6 @@ class RecipeRepository(context: Context) {
             id = id,
             name = nombre,
             email = email,
-            password = password,
             rolId = rolId,
             loginAttempts = loginAttempts,
             unblockTime = unblockTime
