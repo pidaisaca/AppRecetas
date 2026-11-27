@@ -67,10 +67,24 @@ fun SearchScreen(navController: NavController, viewModel: RecipeViewModel) {
     val recipes by viewModel.recipes.collectAsState()
     val user by viewModel.currentUser.collectAsState()
 
-    var selectedTimeFilter by remember { mutableStateOf("30 min") }
-    var selectedDifficultyFilter by remember { mutableStateOf("Fácil") }
-    val selectedPreferences = remember { mutableStateListOf("Apto para celíacos") }
-    val recentSearches = remember { mutableStateListOf("cena ligera", "calabaza", "sin horno") }
+    var selectedTimeFilter by remember { mutableStateOf("") }
+    var selectedDifficultyFilter by remember { mutableStateOf("") }
+    val selectedPreferences = remember { mutableStateListOf<String>() }
+    val recentSearches = remember { mutableStateListOf("Papas", "Carbonara", "Queso", "Spaghetti") }
+
+    fun parseTime(timeStr: String): Int = when (timeStr) {
+        "15 min" -> 15
+        "30 min" -> 30
+        "45+ min" -> 120
+        else -> 0
+    }
+
+    fun parseDifficulty(diffStr: String): String = when (diffStr) {
+        "Fácil" -> "Facil"
+        "Media" -> "Media"
+        "Avanzada" -> "Dificil"
+        else -> ""
+    }
 
     LazyColumn(
         modifier = Modifier
@@ -130,7 +144,7 @@ fun SearchScreen(navController: NavController, viewModel: RecipeViewModel) {
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { viewModel.onSearchQueryChange(it) },
-                placeholder = { Text("salmón, pasta, verduras...") },
+                placeholder = { Text("papas, carbonara, queso...") },
                 singleLine = true,
                 leadingIcon = {
                     Icon(
@@ -141,7 +155,10 @@ fun SearchScreen(navController: NavController, viewModel: RecipeViewModel) {
                 },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.onSearchQueryChange("") }) {
+                        IconButton(onClick = {
+                            viewModel.onSearchQueryChange("")
+                            viewModel.clearFilters()
+                        }) {
                             Icon(
                                 imageVector = Icons.Default.Clear,
                                 contentDescription = "Limpiar"
@@ -171,7 +188,7 @@ fun SearchScreen(navController: NavController, viewModel: RecipeViewModel) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Búsquedas recientes",
+                        text = "Búsquedas frecuentes",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = FontFamily.Serif,
                             fontWeight = FontWeight.Bold
@@ -248,10 +265,10 @@ fun SearchScreen(navController: NavController, viewModel: RecipeViewModel) {
                             )
                         )
                         TextButton(onClick = {
-                            selectedTimeFilter = "30 min"
-                            selectedDifficultyFilter = "Fácil"
+                            selectedTimeFilter = ""
+                            selectedDifficultyFilter = ""
                             selectedPreferences.clear()
-                            selectedPreferences.add("Apto para celíacos")
+                            viewModel.clearFilters()
                         }) {
                             Text(
                                 text = "Restablecer",
@@ -277,7 +294,13 @@ fun SearchScreen(navController: NavController, viewModel: RecipeViewModel) {
                             val isSelected = selectedTimeFilter == time
                             FilterChip(
                                 selected = isSelected,
-                                onClick = { selectedTimeFilter = time },
+                                onClick = {
+                                    selectedTimeFilter = if (isSelected) "" else time
+                                    viewModel.setFilters(
+                                        parseTime(selectedTimeFilter),
+                                        parseDifficulty(selectedDifficultyFilter)
+                                    )
+                                },
                                 label = { Text(time) },
                                 shape = RoundedCornerShape(50.dp),
                                 colors = FilterChipDefaults.filterChipColors(
@@ -306,43 +329,14 @@ fun SearchScreen(navController: NavController, viewModel: RecipeViewModel) {
                             val isSelected = selectedDifficultyFilter == diff
                             FilterChip(
                                 selected = isSelected,
-                                onClick = { selectedDifficultyFilter = diff },
-                                label = { Text(diff) },
-                                shape = RoundedCornerShape(50.dp),
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                    selectedLabelColor = Color.White,
-                                    containerColor = Color.Transparent
-                                )
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // Sub-sección: Preferencias
-                    Text(
-                        text = "PREFERENCIAS",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        listOf("Apto para celíacos", "Sin gluten", "Alto en proteína").forEach { pref ->
-                            val isSelected = selectedPreferences.contains(pref)
-                            FilterChip(
-                                selected = isSelected,
                                 onClick = {
-                                    if (isSelected) selectedPreferences.remove(pref)
-                                    else selectedPreferences.add(pref)
+                                    selectedDifficultyFilter = if (isSelected) "" else diff
+                                    viewModel.setFilters(
+                                        parseTime(selectedTimeFilter),
+                                        parseDifficulty(selectedDifficultyFilter)
+                                    )
                                 },
-                                label = { Text(pref) },
+                                label = { Text(diff) },
                                 shape = RoundedCornerShape(50.dp),
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.primary,
@@ -357,7 +351,12 @@ fun SearchScreen(navController: NavController, viewModel: RecipeViewModel) {
 
                     // Botón Principal Verde Bosque
                     Button(
-                        onClick = { /* Aplicar filtros */ },
+                        onClick = {
+                            viewModel.setFilters(
+                                parseTime(selectedTimeFilter),
+                                parseDifficulty(selectedDifficultyFilter)
+                            )
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),
@@ -390,7 +389,7 @@ fun SearchScreen(navController: NavController, viewModel: RecipeViewModel) {
         // 5. Resultados de Recetas
         item {
             Text(
-                text = "Recetas encontradas",
+                text = "Recetas encontradas (${recipes.size})",
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontFamily = FontFamily.Serif,
                     fontWeight = FontWeight.Bold
@@ -400,21 +399,50 @@ fun SearchScreen(navController: NavController, viewModel: RecipeViewModel) {
             Spacer(modifier = Modifier.height(12.dp))
         }
 
-        items(recipes) { recipe ->
-            HorizontalRecipeCard(
-                recipe = recipe,
-                isFavorite = viewModel.isFavorite(recipe.id),
-                isLoggedIn = user != null,
-                onClick = {
-                    if (!recipe.isGuestAllowed && user == null) {
-                        navController.navigate(Screen.Login.route)
-                    } else {
-                        navController.navigate(Screen.RecipeDetail.createRoute(recipe.id))
+        if (recipes.isEmpty()) {
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "No se encontraron recetas",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Prueba buscando por nombre o ingredientes (papas, queso, huevos), o pulsa Restablecer.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                },
-                onFavoriteClick = { viewModel.toggleFavorite(recipe.id) }
-            )
-            Spacer(modifier = Modifier.height(12.dp))
+                }
+            }
+        } else {
+            items(recipes) { recipe ->
+                HorizontalRecipeCard(
+                    recipe = recipe,
+                    isFavorite = viewModel.isFavorite(recipe.id),
+                    isLoggedIn = user != null,
+                    onClick = {
+                        if (!recipe.isGuestAllowed && user == null) {
+                            navController.navigate(Screen.Login.route)
+                        } else {
+                            navController.navigate(Screen.RecipeDetail.createRoute(recipe.id))
+                        }
+                    },
+                    onFavoriteClick = { viewModel.toggleFavorite(recipe.id) }
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
         }
     }
 }

@@ -48,6 +48,12 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
     private val _currentRecipeIngredients = MutableStateFlow<List<Pair<Ingredient, String>>>(emptyList())
     val currentRecipeIngredients: StateFlow<List<Pair<Ingredient, String>>> = _currentRecipeIngredients.asStateFlow()
 
+    private val _maxTimeFilter = MutableStateFlow<Int>(0)
+    val maxTimeFilter: StateFlow<Int> = _maxTimeFilter.asStateFlow()
+
+    private val _difficultyFilter = MutableStateFlow<String>("")
+    val difficultyFilter: StateFlow<String> = _difficultyFilter.asStateFlow()
+
     init {
         loadCategories()
         loadRecipes()
@@ -55,8 +61,23 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
 
     fun loadCategories() {
         viewModelScope.launch {
-            _categories.value = repository.getCategories()
+            repository.getCategories().collect { list ->
+                _categories.value = list
+            }
         }
+    }
+
+    fun setFilters(maxTime: Int, difficulty: String) {
+        _maxTimeFilter.value = maxTime
+        _difficultyFilter.value = difficulty
+        loadRecipes()
+    }
+
+    fun clearFilters() {
+        _maxTimeFilter.value = 0
+        _difficultyFilter.value = ""
+        _searchQuery.value = ""
+        loadRecipes()
     }
 
     fun loadRecipes() {
@@ -65,14 +86,26 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
             val isGuest = user == null
             val categoryId = _selectedCategoryId.value
             val query = _searchQuery.value
+            val maxTime = _maxTimeFilter.value
+            val difficulty = _difficultyFilter.value
 
-            val recipeList = when {
-                query.isNotBlank() -> repository.searchRecipes(query, isGuestOnly = isGuest)
+            val flow = when {
+                query.isNotBlank() || maxTime > 0 || difficulty.isNotBlank() -> {
+                    repository.searchRecipes(
+                        query = query,
+                        isGuestOnly = isGuest,
+                        maxTime = maxTime,
+                        difficulty = difficulty
+                    )
+                }
                 categoryId != null -> repository.getRecipesByCategory(categoryId, isGuestOnly = isGuest)
                 isGuest -> repository.getGuestRecipes()
                 else -> repository.getAllRecipes()
             }
-            _recipes.value = recipeList
+
+            flow.collect { list ->
+                _recipes.value = list
+            }
         }
     }
 
@@ -80,9 +113,10 @@ class RecipeViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val user = _currentUser.value
             if (user != null) {
-                val favs = repository.getFavoriteRecipes(user.id)
-                _favoriteRecipes.value = favs
-                _favoriteIds.value = favs.map { it.id }.toSet()
+                repository.getFavoriteRecipes(user.id).collect { favs ->
+                    _favoriteRecipes.value = favs
+                    _favoriteIds.value = favs.map { it.id }.toSet()
+                }
             } else {
                 _favoriteRecipes.value = emptyList()
                 _favoriteIds.value = emptySet()

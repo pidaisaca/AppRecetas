@@ -14,6 +14,8 @@ import com.example.recetas.model.Rol
 import com.example.recetas.model.Steps
 import com.example.recetas.model.User
 import com.example.recetas.util.SecurityUtils
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 class RecipeRepository(context: Context) {
 
@@ -26,27 +28,32 @@ class RecipeRepository(context: Context) {
     private val favoriteDao = db.favoriteDao()
 
     // ==========================================
-    // RECETAS
+    // RECETAS (REACTIVAS CON FLOW)
     // ==========================================
 
-    suspend fun getGuestRecipes(): List<Recipe> {
-        return recipeDao.getGuestRecipes().map { it.toDomainModel() }
+    fun getGuestRecipes(): Flow<List<Recipe>> {
+        return recipeDao.getGuestRecipes().map { list -> list.map { it.toDomainModel() } }
     }
 
-    suspend fun getAllRecipes(): List<Recipe> {
-        return recipeDao.getAllRecipes().map { it.toDomainModel() }
+    fun getAllRecipes(): Flow<List<Recipe>> {
+        return recipeDao.getAllRecipes().map { list -> list.map { it.toDomainModel() } }
     }
 
     suspend fun getRecipeById(recipeId: Int): Recipe? {
         return recipeDao.getRecipeById(recipeId)?.toDomainModel()
     }
 
-    suspend fun searchRecipes(query: String, isGuestOnly: Boolean = false): List<Recipe> {
-        return recipeDao.searchRecipes("%$query%", isGuestOnly).map { it.toDomainModel() }
+    fun searchRecipes(
+        query: String,
+        isGuestOnly: Boolean = false,
+        maxTime: Int = 0,
+        difficulty: String = ""
+    ): Flow<List<Recipe>> {
+        return recipeDao.searchRecipes("%$query%", isGuestOnly, maxTime, difficulty).map { list -> list.map { it.toDomainModel() } }
     }
 
-    suspend fun getRecipesByCategory(categoryId: Int, isGuestOnly: Boolean = false): List<Recipe> {
-        return recipeDao.getRecipesByCategory(categoryId, isGuestOnly).map { it.toDomainModel() }
+    fun getRecipesByCategory(categoryId: Int, isGuestOnly: Boolean = false): Flow<List<Recipe>> {
+        return recipeDao.getRecipesByCategory(categoryId, isGuestOnly).map { list -> list.map { it.toDomainModel() } }
     }
 
     // ==========================================
@@ -66,9 +73,9 @@ class RecipeRepository(context: Context) {
         }
     }
 
-    suspend fun getCategories(): List<Category> {
-        return categoryDao.getAllCategories().map {
-            Category(id = it.id, name = it.nombre, imageResId = it.imagenResId)
+    fun getCategories(): Flow<List<Category>> {
+        return categoryDao.getAllCategories().map { list ->
+            list.map { Category(id = it.id, name = it.nombre, imageResId = it.imagenResId) }
         }
     }
 
@@ -170,8 +177,8 @@ class RecipeRepository(context: Context) {
         return favoriteDao.getFavorite(userId, recipeId) != null
     }
 
-    suspend fun getFavoriteRecipes(userId: Int): List<Recipe> {
-        return favoriteDao.getFavoriteRecipes(userId).map { it.toDomainModel() }
+    fun getFavoriteRecipes(userId: Int): Flow<List<Recipe>> {
+        return favoriteDao.getFavoriteRecipes(userId).map { list -> list.map { it.toDomainModel() } }
     }
 
     // ==========================================

@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.example.recetas.data.local.entities.FavoriteEntity
 import com.example.recetas.data.local.entities.RecipeEntity
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface FavoriteDao {
@@ -25,5 +26,5 @@ interface FavoriteDao {
         WHERE f.id_user = :userId
         ORDER BY f.fecha_guardado DESC
     """)
-    suspend fun getFavoriteRecipes(userId: Int): List<RecipeEntity>
+    fun getFavoriteRecipes(userId: Int): Flow<List<RecipeEntity>>
 }
